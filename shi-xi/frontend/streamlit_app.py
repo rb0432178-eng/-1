@@ -16,14 +16,15 @@ st.set_page_config(
 )
 
 
-def apply_background():
-    """把本地图片设为整个 Streamlit 页面的背景，并压暗以保证文字可读。"""
-    if not BACKGROUND_IMAGE.exists():
-        return
+@st.cache_data(show_spinner=False)
+def build_background_css(image_path: str, image_mtime: float) -> str:
+    """读取本地背景图并生成整页 CSS；按文件路径和修改时间缓存结果。"""
+    path = Path(image_path)
+    if not path.exists():
+        return ""
 
-    encoded = base64.b64encode(BACKGROUND_IMAGE.read_bytes()).decode("ascii")
-    st.markdown(
-        f"""
+    encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    return f"""
 <style>
 .stApp {{
     background-image:
@@ -160,9 +161,15 @@ def apply_background():
     fill: #ffb347 !important;
 }}
 </style>
-""",
-        unsafe_allow_html=True,
-    )
+"""
+
+
+def apply_background():
+    """把本地图片设为整个 Streamlit 页面的背景，并压暗以保证文字可读。"""
+    mtime = BACKGROUND_IMAGE.stat().st_mtime if BACKGROUND_IMAGE.exists() else 0.0
+    css = build_background_css(str(BACKGROUND_IMAGE), mtime)
+    if css:
+        st.markdown(css, unsafe_allow_html=True)
 
 
 apply_background()
